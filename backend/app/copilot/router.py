@@ -16,6 +16,7 @@ from app.copilot.risk_engine import (
 )
 from app.copilot.scanner import fetch_60d_log_returns, scan_copilot_setups
 from app.copilot.timemachine import run_time_machine
+from app.copilot.trade_plan import generate_stock_trade_plan
 
 router = APIRouter(prefix="/api/copilot", tags=["quant-copilot"])
 
@@ -60,6 +61,13 @@ class PaperTradeRequest(BaseModel):
     tm_expected_value: float | None = None
     thesis: str | None = None
     instrument_key: str | None = None
+
+
+class TradePlanRequest(BaseModel):
+    symbol: str = Field(..., min_length=1, max_length=32)
+    capital: float = Field(default=100_000.0, gt=0)
+    risk_percent: float = Field(default=1.0, gt=0, le=10.0)
+    segment: str = Field(default="FNO", pattern="^(EQUITY|FNO)$")
 
 
 @router.get("/scan")
@@ -174,3 +182,14 @@ async def copilot_portfolio(
     daily_max_loss: float | None = Query(None, gt=0),
 ) -> dict[str, Any]:
     return await get_portfolio_summary(daily_max_loss=daily_max_loss)
+
+
+@router.post("/trade-plan")
+async def copilot_trade_plan(body: TradePlanRequest) -> dict[str, Any]:
+    seg = "EQUITY" if body.segment.upper() == "EQUITY" else "FNO"
+    return await generate_stock_trade_plan(
+        symbol=body.symbol,
+        capital=body.capital,
+        risk_percent=body.risk_percent,
+        segment=seg,  # type: ignore[arg-type]
+    )

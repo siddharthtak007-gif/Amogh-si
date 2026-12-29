@@ -77,7 +77,7 @@ def _seed_int(*parts: str | int) -> int:
     return int.from_bytes(digest[:4], "big")
 
 
-def _minute_bucket(window_sec: int = 10) -> int:
+def _minute_bucket(window_sec: int = 60) -> int:
     return int(time.time()) // window_sec
 
 

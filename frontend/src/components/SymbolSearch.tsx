@@ -17,8 +17,9 @@ interface Props {
   disabled?: boolean;
 }
 
-const API =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const API = (
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"
+).replace(/\/+$/, "");
 
 export default function SymbolSearch({ activeSymbol, onSelect, disabled }: Props) {
   const [query, setQuery] = useState("");
@@ -50,7 +51,10 @@ export default function SymbolSearch({ activeSymbol, onSelect, disabled }: Props
       if (!boxRef.current?.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      if (timer.current) clearTimeout(timer.current);
+    };
   }, []);
 
   const onChange = (value: string) => {
@@ -103,7 +107,17 @@ export default function SymbolSearch({ activeSymbol, onSelect, disabled }: Props
                 <li key={r.symbol}>
                   <button
                     type="button"
-                    onClick={() => pick(r.symbol)}
+                    data-symbol-option={r.symbol}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      pick(r.symbol);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        pick(r.symbol);
+                      }
+                    }}
                     className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition ${
                       r.symbol === activeSymbol
                         ? "bg-[rgba(242,100,68,0.16)] text-[#FFF5F0]"

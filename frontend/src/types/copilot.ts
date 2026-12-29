@@ -167,3 +167,39 @@ export interface CopilotPortfolioResponse {
   open_trades: CopilotPaperTrade[];
   closed_trades: CopilotPaperTrade[];
 }
+
+export type TradePlanSegment = "EQUITY" | "FNO";
+
+export interface TradePlanRequest {
+  symbol: string;
+  capital: number;
+  risk_percent: number;
+  segment: TradePlanSegment;
+}
+
+export interface TradePlanResponse {
+  symbol: string;
+  segment: TradePlanSegment;
+  data_source?: "mcp_live" | "upstox_live" | "fallback_snapshot";
+  skills_used?: string[];
+  ltp: number;
+  action: "BUY" | "SELL" | "WAIT";
+  entry_price: number;
+  stop_loss: number;
+  target_price: number;
+  lot_size: number;
+  recommended_qty: number;
+  recommended_lots: number;
+  max_risk_inr: number;
+  risk_budget_inr?: number;
+  risk_reward: string;
+  rationale: string;
+  rationale_source?: "gemini_live" | "deterministic_fallback";
+  model?: string;
+  source?: "mcp_live" | "upstox_live" | "fallback_snapshot";
+  atr?: number;
+  rsi?: number;
+  support?: number;
+  resistance?: number;
+  vwap?: number;
+}

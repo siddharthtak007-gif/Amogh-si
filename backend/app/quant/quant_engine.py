@@ -553,11 +553,11 @@ def build_option_legs(
     if side == Side.BUY:
         opt_type = OptionType.CE
         bias = "BULLISH"
-        action = "BUY CE (Call) — market upar jaane pe profit"
+        action = "BUY CE (Call) — bullish upside setup"
     elif side == Side.SELL:
         opt_type = OptionType.PE
         bias = "BEARISH"
-        action = "BUY PE (Put) — market niche jaane pe bhi profit"
+        action = "BUY PE (Put) — bearish downside setup"
     else:
         return {
             "option_type": None,
@@ -567,7 +567,7 @@ def build_option_legs(
             "option_sl": None,
             "option_target": None,
             "option_target_2": None,
-            "action_text": "WAIT — clear setup nahi",
+            "action_text": "WAIT — no clear setup",
             "exit_text": "",
             "direction_bias": "NEUTRAL",
         }
@@ -586,8 +586,8 @@ def build_option_legs(
     t2 = round(entry * (1.0 + settings.option_tgt2_pct), 2)
 
     exit_text = (
-        f"Premium {entry:.1f} pe BUY → Stop Loss {sl:.1f} pe EXIT/CUT → "
-        f"Target1 {t1:.1f} / Target2 {t2:.1f} pe BOOK PROFIT"
+        f"BUY at premium {entry:.1f} → Exit at Stop Loss {sl:.1f} → "
+        f"Book profits at Target 1 {t1:.1f} / Target 2 {t2:.1f}"
     )
 
     return {
@@ -773,22 +773,22 @@ class QuantEngine:
         )
         # Hindi+English clear instruction card
         if signal.side == Side.BUY and active:
-            headline = f"▲ MARKET UP bias — {signal.underlying} pe BUY CE"
+            headline = f"▲ Bullish Bias — BUY CE on {signal.underlying}"
             spot_line = (
-                f"Spot {signal.entry:.1f} se BUY zone | "
-                f"Stop Loss {signal.stop_loss:.1f} pe EXIT | "
+                f"Spot BUY zone {signal.entry:.1f} | "
+                f"Exit at Stop Loss {signal.stop_loss:.1f} | "
                 f"T1 {signal.target:.1f} → T2 {signal.target_2:.1f} → T3 {signal.target_3:.1f}"
             )
         elif signal.side == Side.SELL and active:
-            headline = f"▼ MARKET DOWN bias — {signal.underlying} pe BUY PE (niche pe profit)"
+            headline = f"▼ Bearish Bias — BUY PE on {signal.underlying}"
             spot_line = (
-                f"Spot {signal.entry:.1f} se SHORT/PE zone | "
-                f"Stop Loss {signal.stop_loss:.1f} pe EXIT | "
+                f"Spot SHORT/PE zone {signal.entry:.1f} | "
+                f"Exit at Stop Loss {signal.stop_loss:.1f} | "
                 f"T1 {signal.target:.1f} → T2 {signal.target_2:.1f} → T3 {signal.target_3:.1f}"
             )
         else:
-            headline = f"⏳ WAIT — {signal.underlying} pe abhi clear high-probability setup nahi"
-            spot_line = f"Live spot {spot:.1f} | score {signal.score:.2f} | setup refine ho raha hai"
+            headline = f"⏳ WAIT — no clear high-probability setup on {signal.underlying}"
+            spot_line = f"Live spot {spot:.1f} | score {signal.score:.2f} | refining setup"
 
         return {
             "active": active,

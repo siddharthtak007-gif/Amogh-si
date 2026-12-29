@@ -35,27 +35,44 @@ export default function AdvanceMode({ onExit }: Props) {
   const [analystSymbol, setAnalystSymbol] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<"terminal" | "copilot">("terminal");
 
-  const loadSnapshot = useCallback(async () => {
-    setLoading(true);
+  const loadSnapshot = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const next = await fetchBreadthFlow();
       setSnapshot(next);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadSnapshot();
-  }, [loadSnapshot]);
+    let active = true;
+    const run = async (silent: boolean) => {
+      if (!silent && active) setLoading(true);
+      try {
+        const next = await fetchBreadthFlow();
+        if (active) setSnapshot(next);
+      } finally {
+        if (!silent && active) setLoading(false);
+      }
+    };
+    void run(false);
 
-  useEffect(() => {
-    if (paused) return;
+    if (paused) {
+      return () => {
+        active = false;
+      };
+    }
+
     const timer = window.setInterval(() => {
-      void loadSnapshot();
+      void run(true);
     }, 5000);
-    return () => window.clearInterval(timer);
-  }, [paused, loadSnapshot]);
+
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [paused]);
 
   const universe = useMemo(() => buildTerminalUniverse(snapshot), [snapshot]);
 

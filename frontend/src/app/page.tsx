@@ -572,7 +572,7 @@ export default function HomePage() {
                   </div>
                   <div className="flex items-center gap-4 py-3.5">
                     <span className="font-mono text-[11px] font-semibold tabular-nums text-[#38BDF8]">/02</span>
-                    <span>Supabase-backed authentication and profile storage</span>
+                    <span>Encrypted authentication and secure profile storage</span>
                   </div>
                   <div className="flex items-center gap-4 py-3.5">
                     <span className="font-mono text-[11px] font-semibold tabular-nums text-[#38BDF8]">/03</span>

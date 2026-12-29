@@ -23,6 +23,8 @@ from app.quant.quant_engine import QuantEngine
 from app.advance.router import router as advance_router
 from app.copilot.router import router as copilot_router
 from app.copilot.worker import auto_exit_worker_loop
+from app.mcp.client import mcp_manager
+from app.mcp.router import router as mcp_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -88,6 +90,7 @@ async def lifespan(app: FastAPI):
             await fanout_task
         except asyncio.CancelledError:
             pass
+        await mcp_manager.stop_all()
         await stream.stop()
 
 
@@ -119,6 +122,7 @@ app.add_middleware(
 
 app.include_router(advance_router)
 app.include_router(copilot_router)
+app.include_router(mcp_router)
 
 
 async def _analytics_fanout() -> None:
@@ -241,19 +245,67 @@ async def select_instrument(body: SelectSymbolBody) -> dict[str, Any]:
         info = await stream.switch_underlying(body.symbol)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    # Force fresh prediction cycle
+    # Force fresh prediction cycle without leaking prior symbol's plan
     engine.active_signal = None
     engine._last_signal_ts = 0
+    engine.latest_live_plan = None
     return {"ok": True, "instrument": info}
 
 
 @app.get("/api/snapshot")
-async def snapshot() -> JSONResponse:
+async def snapshot(
+    symbol: str | None = Query(None, description="Optional symbol override (e.g. BANKNIFTY, RELIANCE)"),
+) -> JSONResponse:
+    import hashlib
+    import numpy as np
+    from app.data.data_stream import MockBrokerAdapter
+    from app.models.schemas import OptionContract, OptionType
+
+    switched = False
+    if symbol:
+        sym = symbol.strip().upper()
+        if sym and sym != stream.active_underlying:
+            try:
+                await stream.switch_underlying(sym)
+                engine.active_signal = None
+                engine._last_signal_ts = 0
+                engine.latest_live_plan = None
+                switched = True
+            except ValueError:
+                pass
+
     candles = list(stream.buffer.candles)[-120:]
     contracts = stream.latest_chain
     spot = stream.latest_spot
-    enriched, metrics = engine.analyze_chain(contracts, spot, candles) if contracts else ([], None)
     inst = get_instrument(stream.active_underlying)
+
+    # Hydrate deterministic option chain when running without a persistent tick loop (e.g. cold start / serverless switch)
+    if not contracts and isinstance(stream.adapter, MockBrokerAdapter) and inst:
+        seed = int.from_bytes(hashlib.sha256(inst.symbol.encode("utf-8")).digest()[:4], "big")
+        det_rng = np.random.default_rng(seed)
+        raw_rows = stream.adapter._synthetic_chain(det_rng)
+        contracts = [
+            OptionContract(
+                strike=c["strike"],
+                option_type=OptionType(c["option_type"]),
+                ltp=c["ltp"],
+                bid=c["bid"],
+                ask=c["ask"],
+                oi=c["oi"],
+                oi_change=c.get("oi_change", 0),
+                volume=c.get("volume", 0),
+                iv=c.get("iv", 0.0),
+            )
+            for c in raw_rows
+        ]
+        stream.latest_chain = contracts
+
+    enriched, metrics = engine.analyze_chain(contracts, spot, candles) if contracts else ([], None)
+    sig = engine.active_signal
+    if metrics is not None and (switched or sig is None or sig.underlying != stream.active_underlying):
+        engine._last_signal_ts = 0
+        sig = engine.generate_signal(stream.active_underlying, spot, candles, enriched, metrics)
+
     return ORJSONResponse(
         {
             "underlying": stream.active_underlying,
@@ -261,7 +313,7 @@ async def snapshot() -> JSONResponse:
             "candles": [c.model_dump() for c in candles],
             "chain": [c.model_dump() for c in enriched[:40]],
             "metrics": metrics.model_dump() if metrics else None,
-            "prediction": engine.snapshot_prediction(spot, engine.active_signal),
+            "prediction": engine.snapshot_prediction(spot, sig),
             "instrument": {
                 "symbol": inst.symbol,
                 "name": inst.name,

@@ -3,6 +3,8 @@ import type {
   CopilotPortfolioResponse,
   CopilotScanResponse,
   CopilotSetup,
+  TradePlanRequest,
+  TradePlanResponse,
 } from "@/types/copilot";
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/+$/, "");
@@ -111,4 +113,21 @@ export async function fetchCopilotPortfolio(
     throw new Error(`Portfolio fetch failed (HTTP ${res.status})`);
   }
   return (await res.json()) as CopilotPortfolioResponse;
+}
+
+export async function generateTradePlan(
+  payload: TradePlanRequest
+): Promise<TradePlanResponse> {
+  const res = await fetch(`${API_URL}/api/copilot/trade-plan`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(
+      (err as { detail?: string }).detail || `Trade plan failed (HTTP ${res.status})`
+    );
+  }
+  return (await res.json()) as TradePlanResponse;
 }

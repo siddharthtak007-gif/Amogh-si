@@ -35,7 +35,7 @@ export default function AuthForm() {
     setMessage(null);
 
     if (!supabase) {
-      setMessage({ type: "error", text: "Supabase credentials are not configured yet." });
+      setMessage({ type: "error", text: "Authentication service is temporarily unavailable." });
       setLoading(false);
       return;
     }
@@ -84,13 +84,13 @@ export default function AuthForm() {
       <div className="text-left">
         <p className="amogh-auth-eyebrow flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#3B82F6]">
           <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rotate-45 bg-[#38BDF8] shadow-[0_0_8px_#38BDF8]" />
-          Custom Supabase Auth
+          Secure Account Access
         </p>
         <h2 className="mt-2.5 text-[28px] font-bold leading-[1.12] tracking-[-0.025em] text-white">
           {mode === "register" ? "Create your account" : "Welcome back"}
         </h2>
         <p className="amogh-auth-sub mt-2 text-[13.5px] leading-relaxed text-[#94A3B8]">
-          Register or log in using the my_users table in Supabase.
+          Sign in or create an account to access your trading desk.
         </p>
       </div>
 

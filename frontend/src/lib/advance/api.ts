@@ -9,7 +9,7 @@ import type {
   SankeyNode,
 } from "@/types/advance";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/+$/, "");
 
 function hashStr(input: string): number {
   let h = 2166136261;
@@ -75,7 +75,6 @@ const FALLBACK_BEAR: Array<[string, string, string, number, number]> = [
 ];
 
 function buildFallbackSnapshot(): AdvanceSnapshot {
-  const bucket = Math.floor(Date.now() / 8000);
   const bullSetups = [
     "Demand OB Retest",
     "Institutional Accumulation",
@@ -93,8 +92,9 @@ function buildFallbackSnapshot(): AdvanceSnapshot {
     bull: boolean
   ): FlowStock => {
     const [symbol, name, sector, base, pctBase] = item;
-    const r = seededRand(hashStr(`${symbol}:${bucket}`));
-    const pct = Number((pctBase + (r() - 0.5) * 0.25).toFixed(2));
+    // Fixed deterministic seed (no time-bucket random jitter)
+    const r = seededRand(hashStr(symbol));
+    const pct = Number(pctBase.toFixed(2));
     const ltp = Number((base * (1 + pct / 100)).toFixed(2));
     const flow = Number((120 + Math.abs(pct) * 85 + (20 - idx) * 14).toFixed(1));
     return {
@@ -106,8 +106,8 @@ function buildFallbackSnapshot(): AdvanceSnapshot {
       pct_change: pct,
       flow_cr: flow,
       signed_flow_cr: bull ? flow : -flow,
-      volume_ratio: Number((1.4 + (20 - idx) * 0.12 + r() * 0.35).toFixed(2)),
-      oi_change_pct: Number((6 + Math.abs(pct) * 2.8 + r() * 3).toFixed(1)),
+      volume_ratio: Number((1.4 + (20 - idx) * 0.12 + r() * 0.2).toFixed(2)),
+      oi_change_pct: Number((6 + Math.abs(pct) * 2.8 + r() * 1.5).toFixed(1)),
       conviction: Math.min(97, Math.max(58, Math.round(94 - idx * 1.4))),
       bias: bull ? "BULLISH" : "BEARISH",
       setup_label: bull

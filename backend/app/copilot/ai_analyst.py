@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 
 STRICT_PROMPT = (
+    "Respond strictly in crisp, professional English. "
     "Return exactly 3 short bullet points: "
     "1) Core Edge, 2) Key Risk, 3) Execution Note. "
     "Do not invent numbers. Only use values present in the JSON below."

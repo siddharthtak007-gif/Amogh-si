@@ -19,8 +19,16 @@ import type { Candle, PredictionOverlay } from "@/types/market";
 export default function CopilotCockpit() {
   const [scan, setScan] = useState<CopilotScanResponse | null>(null);
   const [portfolio, setPortfolio] = useState<CopilotPortfolioResponse | null>(null);
-  const [selected, setSelected] = useState<CopilotSetup | null>(null);
+  const [selectedSymbol, setSelectedSymbol] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<CopilotAnalyzeResponse | null>(null);
+
+  const selected = useMemo(() => {
+    if (!scan?.setups.length) return null;
+    if (selectedSymbol) {
+      return scan.setups.find((s) => s.symbol === selectedSymbol) ?? scan.setups[0];
+    }
+    return scan.setups[0];
+  }, [scan, selectedSymbol]);
 
   const [totalCapital, setTotalCapital] = useState<number>(100000);
   const [maxRiskPct, setMaxRiskPct] = useState<number>(2);
@@ -65,9 +73,10 @@ export default function CopilotCockpit() {
       setScan(scanData);
       setPortfolio(pfData);
       if (scanData.setups.length > 0) {
-        const next = scanData.setups[0];
-        setSelected((prev) =>
-          prev ? scanData.setups.find((s) => s.symbol === prev.symbol) ?? next : next
+        setSelectedSymbol((prev) =>
+          prev && scanData.setups.some((s) => s.symbol === prev)
+            ? prev
+            : scanData.setups[0].symbol
         );
       }
     } catch (err) {
@@ -84,11 +93,29 @@ export default function CopilotCockpit() {
     void loadAll();
   }, [loadAll]);
 
-  // Auto-analyze when selected setup changes
+  // Silent 5-second portfolio refresh with clean clearInterval teardown
+  useEffect(() => {
+    let active = true;
+    const timer = window.setInterval(() => {
+      void fetchCopilotPortfolio(dailyMaxLoss)
+        .then((pf) => {
+          if (active) setPortfolio(pf);
+        })
+        .catch(() => {
+          /* ignore transient poll failures */
+        });
+    }, 5000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [dailyMaxLoss]);
+
+  // Re-run analysis ONLY when selectedSymbol actually changes (no redundant flicker)
   useEffect(() => {
     if (!selected || !scan) return;
     void runAnalysis(selected, scan.regime.india_vix);
-  }, [selected?.symbol, scan?.ts]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selected?.symbol]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chartCandles: Candle[] = useMemo(() => {
     if (!selected) return [];
@@ -131,7 +158,7 @@ export default function CopilotCockpit() {
     setSubmitting(true);
     setFeedback(null);
     try {
-      const res = await submitPaperTrade({
+      await submitPaperTrade({
         setup: selected,
         analysis,
         totalCapital,
@@ -140,7 +167,7 @@ export default function CopilotCockpit() {
       });
       setFeedback({
         tone: "ok",
-        text: `Paper trade logged (${res.persistence}): ${selected.option_symbol} · ${analysis.sizing.lots} lot(s)`,
+        text: `Paper trade logged: ${selected.option_symbol} · ${analysis.sizing.lots} lot(s)`,
       });
       const updated = await fetchCopilotPortfolio(dailyMaxLoss);
       setPortfolio(updated);
@@ -263,7 +290,11 @@ export default function CopilotCockpit() {
                 <button
                   key={setup.symbol}
                   type="button"
-                  onClick={() => setSelected(setup)}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    setSelectedSymbol(setup.symbol);
+                  }}
+                  onClick={() => setSelectedSymbol(setup.symbol)}
                   className={`w-full rounded-xl border p-3 text-left transition-colors ${
                     active
                       ? "border-[#3B82F6] bg-[#1D63FF]/[0.16] shadow-[0_0_20px_rgba(37,99,235,0.22)]"
@@ -505,7 +536,7 @@ export default function CopilotCockpit() {
                   Open Paper Trades ({portfolio?.open_count ?? 0})
                 </span>
                 <span className="font-mono text-[10px] text-slate-500">
-                  {portfolio?.persistence === "supabase" ? "Supabase" : "Memory Dev"}
+                  {portfolio?.persistence === "supabase" ? "Cloud Ledger" : "Session Ledger"}
                 </span>
               </div>
               <div className="max-h-40 space-y-1.5 overflow-y-auto text-[11px] font-mono">

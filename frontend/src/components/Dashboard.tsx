@@ -9,6 +9,8 @@ import SymbolSearch from "@/components/SymbolSearch";
 import LiveTradePlan from "@/components/LiveTradePlan";
 import OnboardingTour from "@/components/OnboardingTour";
 import AdvanceMode from "@/components/AdvanceMode";
+import McpSettingsModal from "@/components/mcp/McpSettingsModal";
+import { useMcpStream } from "@/hooks/useMcpStream";
 import {
   MDiv,
   MSpan,
@@ -28,20 +30,35 @@ export default function Dashboard() {
   const router = useRouter();
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [advanceMode, setAdvanceMode] = useState(false);
+  const [mcpSettingsOpen, setMcpSettingsOpen] = useState(false);
   const {
-    connected,
-    spot,
+    connected: wsConnected,
+    spot: wsSpot,
     underlying,
     instrumentName,
-    candles,
-    chain,
-    metrics,
-    prediction,
+    candles: wsCandles,
+    chain: wsChain,
+    metrics: wsMetrics,
+    prediction: wsPrediction,
     signals,
-    lastTs,
+    lastTs: wsLastTs,
     switching,
     selectSymbol,
   } = useMarketWebSocket();
+
+  // Isolated NSE Live Data MCP SSE stream — falls back seamlessly to primary WS feed
+  const mcp = useMcpStream(underlying);
+  const connected = mcp.isStreamingLive || wsConnected;
+  const spot = mcp.isStreamingLive && mcp.snapshot?.spot ? mcp.snapshot.spot : wsSpot;
+  const candles =
+    mcp.isStreamingLive && mcp.snapshot?.candles.length ? mcp.snapshot.candles : wsCandles;
+  const chain =
+    mcp.isStreamingLive && mcp.snapshot?.chain.length ? mcp.snapshot.chain : wsChain;
+  const metrics =
+    mcp.isStreamingLive && mcp.snapshot?.metrics ? mcp.snapshot.metrics : wsMetrics;
+  const prediction =
+    mcp.isStreamingLive && mcp.snapshot?.prediction ? mcp.snapshot.prediction : wsPrediction;
+  const lastTs = mcp.isStreamingLive && mcp.snapshot?.ts ? mcp.snapshot.ts : wsLastTs;
 
   useEffect(() => {
     const storedTheme = window.localStorage.getItem("theme") as "dark" | "light" | null;
@@ -202,6 +219,28 @@ export default function Dashboard() {
             />
             <button
               type="button"
+              onClick={() => setMcpSettingsOpen(true)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 transition ${
+                isDark
+                  ? "border border-transparent text-[#9E9691] hover:bg-white/[0.06] hover:text-white"
+                  : "border border-transparent text-[#57504c] hover:bg-black/5 hover:text-black"
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  mcp.status === "connected"
+                    ? "bg-emerald-400 shadow-[0_0_6px_#34d399]"
+                    : mcp.status === "connecting"
+                      ? "bg-amber-400 animate-pulse"
+                      : mcp.status === "error"
+                        ? "bg-rose-400"
+                        : "bg-slate-500"
+                }`}
+              />
+              Settings
+            </button>
+            <button
+              type="button"
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
               className={`rounded-full px-3.5 py-1.5 transition ${
                 isDark
@@ -251,6 +290,45 @@ export default function Dashboard() {
       </header>
 
       <main className="mx-auto max-w-[1520px] space-y-5 p-5 md:p-6">
+        {/* Non-intrusive NSE MCP status / fallback alert (only shown when active or errored) */}
+        {(mcp.isStreamingLive || mcp.fallbackActive || mcp.status === "connecting") && (
+          <div
+            className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2 text-xs ${
+              mcp.fallbackActive
+                ? "border-amber-500/35 bg-amber-500/10 text-amber-200"
+                : mcp.isStreamingLive
+                  ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-200"
+                  : "border-[#3B82F6]/35 bg-[#1D63FF]/10 text-[#93C5FD]"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  mcp.fallbackActive
+                    ? "bg-amber-400"
+                    : mcp.isStreamingLive
+                      ? "bg-emerald-400 shadow-[0_0_8px_#34d399]"
+                      : "bg-[#38BDF8] animate-pulse"
+                }`}
+              />
+              <span>
+                {mcp.fallbackActive
+                  ? `MCP disconnected (${mcp.fallbackReason || "error"}) — gracefully showing primary feed.`
+                  : mcp.isStreamingLive
+                    ? `NSE Live Data MCP active (${mcp.liveState.server_name || "Connected"} · ${mcp.liveState.last_latency_ms ?? "—"}ms).`
+                    : "Connecting to NSE Live Data MCP server…"}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMcpSettingsOpen(true)}
+              className="font-mono text-[11px] font-semibold underline-offset-2 hover:underline"
+            >
+              Manage MCP
+            </button>
+          </div>
+        )}
+
         {/* 2. Sub-Header Ticker / Quick-Metrics Bar + Symbol Search */}
       <div
         className={`flex flex-col gap-4 lg:flex-row lg:items-center`}
@@ -515,6 +593,16 @@ export default function Dashboard() {
           </div>
         </section>
       </main>
+
+      <McpSettingsModal
+        open={mcpSettingsOpen}
+        isDark={isDark}
+        activeSymbol={underlying}
+        config={mcp.config}
+        liveState={mcp.liveState}
+        onClose={() => setMcpSettingsOpen(false)}
+        onUpdated={mcp.applyConfigUpdate}
+      />
     </div>
     </MotionConfig>
   );
