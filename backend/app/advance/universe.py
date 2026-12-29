@@ -1,0 +1,271 @@
+"""212-stock NSE F&O universe for Advance Mode institutional flow scanning."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class FoStock:
+    symbol: str
+    name: str
+    sector: str
+    base_price: float
+    lot_size: int
+    weight: float = 1.0  # Relative institutional liquidity weight
+
+
+# Exactly 212 unique NSE F&O stocks grouped by sector.
+FO_UNIVERSE: list[FoStock] = [
+    # Banking (22)
+    FoStock("HDFCBANK", "HDFC Bank", "Banking", 1720.0, 550, 1.95),
+    FoStock("ICICIBANK", "ICICI Bank", "Banking", 1280.0, 700, 1.85),
+    FoStock("SBIN", "State Bank of India", "Banking", 820.0, 750, 1.75),
+    FoStock("KOTAKBANK", "Kotak Mahindra Bank", "Banking", 1980.0, 400, 1.55),
+    FoStock("AXISBANK", "Axis Bank", "Banking", 1150.0, 625, 1.60),
+    FoStock("INDUSINDBK", "IndusInd Bank", "Banking", 1040.0, 500, 1.25),
+    FoStock("BANKBARODA", "Bank of Baroda", "Banking", 248.0, 2925, 1.15),
+    FoStock("PNB", "Punjab National Bank", "Banking", 104.0, 8000, 1.05),
+    FoStock("CANBK", "Canara Bank", "Banking", 102.0, 6750, 1.00),
+    FoStock("FEDERALBNK", "Federal Bank", "Banking", 198.0, 5000, 1.05),
+    FoStock("IDFCFIRSTB", "IDFC First Bank", "Banking", 68.0, 7500, 0.95),
+    FoStock("BANDHANBNK", "Bandhan Bank", "Banking", 172.0, 2800, 0.90),
+    FoStock("AUBANK", "AU Small Finance Bank", "Banking", 615.0, 1000, 0.95),
+    FoStock("RBLBANK", "RBL Bank", "Banking", 178.0, 2500, 0.85),
+    FoStock("UNIONBANK", "Union Bank of India", "Banking", 122.0, 4425, 0.85),
+    FoStock("INDIANB", "Indian Bank", "Banking", 545.0, 1000, 0.82),
+    FoStock("BANKINDIA", "Bank of India", "Banking", 108.0, 5200, 0.80),
+    FoStock("YESBANK", "Yes Bank", "Banking", 21.0, 20000, 0.88),
+    FoStock("KARURVYSYA", "Karur Vysya Bank", "Banking", 224.0, 2500, 0.72),
+    FoStock("CUB", "City Union Bank", "Banking", 168.0, 5000, 0.70),
+    FoStock("UNOMINDA", "Uno Minda Ltd", "Auto", 1045.0, 550, 1.08),
+    FoStock("FORCEMOT", "Force Motors Ltd", "Auto", 7480.0, 100, 1.02),
+
+    # Financial Services / NBFC / Insurance (26)
+    FoStock("BAJFINANCE", "Bajaj Finance", "Financials", 7250.0, 125, 1.70),
+    FoStock("BAJAJFINSV", "Bajaj Finserv", "Financials", 1680.0, 500, 1.35),
+    FoStock("JIOFIN", "Jio Financial Services", "Financials", 318.0, 2350, 1.45),
+    FoStock("SHRIRAMFIN", "Shriram Finance", "Financials", 2940.0, 300, 1.30),
+    FoStock("CHOLAFIN", "Cholamandalam Inv", "Financials", 1310.0, 625, 1.22),
+    FoStock("MUTHOOTFIN", "Muthoot Finance", "Financials", 1960.0, 275, 1.05),
+    FoStock("MANAPPURAM", "Manappuram Finance", "Financials", 174.0, 3000, 0.88),
+    FoStock("LICHSGFIN", "LIC Housing Finance", "Financials", 628.0, 1000, 0.92),
+    FoStock("RECLTD", "REC Limited", "Financials", 518.0, 2000, 1.38),
+    FoStock("PFC", "Power Finance Corp", "Financials", 468.0, 1300, 1.34),
+    FoStock("SBILIFE", "SBI Life Insurance", "Financials", 1560.0, 375, 1.15),
+    FoStock("HDFCLIFE", "HDFC Life Insurance", "Financials", 648.0, 1100, 1.12),
+    FoStock("ICICIPRULI", "ICICI Prudential Life", "Financials", 695.0, 925, 0.95),
+    FoStock("ICICIGI", "ICICI Lombard", "Financials", 1920.0, 325, 0.98),
+    FoStock("SBICARD", "SBI Cards", "Financials", 740.0, 800, 0.90),
+    FoStock("HDFCAMC", "HDFC AMC", "Financials", 4280.0, 150, 1.02),
+    FoStock("ANGELONE", "Angel One", "Financials", 2890.0, 250, 1.08),
+    FoStock("BSE", "BSE Limited", "Financials", 5240.0, 125, 1.32),
+    FoStock("CDSL", "CDSL", "Financials", 1680.0, 475, 1.14),
+    FoStock("MCX", "Multi Commodity Exch", "Financials", 6320.0, 125, 1.16),
+    FoStock("IEX", "Indian Energy Exchange", "Financials", 182.0, 3750, 0.96),
+    FoStock("M&MFIN", "M&M Financial", "Financials", 286.0, 2000, 0.88),
+    FoStock("LTF", "L&T Finance", "Financials", 146.0, 4462, 0.86),
+    FoStock("PEL", "Piramal Enterprises", "Financials", 1040.0, 750, 0.80),
+    FoStock("HUDCO", "HUDCO", "Financials", 232.0, 2775, 0.94),
+    FoStock("IRFC", "Indian Railway Finance", "Financials", 152.0, 4250, 1.10),
+
+    # IT & Tech (18)
+    FoStock("TCS", "Tata Consultancy Services", "IT", 4150.0, 150, 1.80),
+    FoStock("INFY", "Infosys", "IT", 1890.0, 400, 1.78),
+    FoStock("HCLTECH", "HCL Technologies", "IT", 1860.0, 350, 1.48),
+    FoStock("WIPRO", "Wipro", "IT", 290.0, 3000, 1.25),
+    FoStock("TECHM", "Tech Mahindra", "IT", 1690.0, 600, 1.30),
+    FoStock("LTIM", "LTIMindtree", "IT", 5840.0, 150, 1.20),
+    FoStock("LTTS", "L&T Technology Services", "IT", 5120.0, 100, 0.94),
+    FoStock("PERSISTENT", "Persistent Systems", "IT", 5980.0, 100, 1.28),
+    FoStock("COFORGE", "Coforge", "IT", 8640.0, 150, 1.22),
+    FoStock("MPHASIS", "Mphasis", "IT", 2980.0, 275, 1.00),
+    FoStock("OFSS", "Oracle Financial Services", "IT", 11850.0, 100, 1.08),
+    FoStock("KPITTECH", "KPIT Technologies", "IT", 1420.0, 400, 1.04),
+    FoStock("TATAELXSI", "Tata Elxsi", "IT", 7050.0, 100, 0.96),
+    FoStock("NAUKRI", "Info Edge India", "IT", 8150.0, 150, 1.12),
+    FoStock("ZOMATO", "Zomato Limited", "IT", 268.0, 2000, 1.56),
+    FoStock("PAYTM", "One97 Communications", "IT", 920.0, 725, 1.18),
+    FoStock("POLICYBZR", "PB Fintech", "IT", 1980.0, 325, 1.10),
+    FoStock("DELHIVERY", "Delhivery", "IT", 365.0, 2075, 0.86),
+
+    # Auto & Ancillaries (18)
+    FoStock("MARUTI", "Maruti Suzuki", "Auto", 12400.0, 50, 1.58),
+    FoStock("TATAMOTORS", "Tata Motors", "Auto", 980.0, 550, 1.68),
+    FoStock("M&M", "Mahindra & Mahindra", "Auto", 3040.0, 350, 1.64),
+    FoStock("BAJAJ-AUTO", "Bajaj Auto", "Auto", 9280.0, 75, 1.40),
+    FoStock("EICHERMOT", "Eicher Motors", "Auto", 4890.0, 175, 1.25),
+    FoStock("HEROMOTOCO", "Hero MotoCorp", "Auto", 4420.0, 150, 1.18),
+    FoStock("TVSMOTOR", "TVS Motor Company", "Auto", 2480.0, 350, 1.15),
+    FoStock("ASHOKLEY", "Ashok Leyland", "Auto", 228.0, 5000, 1.02),
+    FoStock("BHARATFORG", "Bharat Forge", "Auto", 1310.0, 500, 1.00),
+    FoStock("MOTHERSON", "Samvardhana Motherson", "Auto", 164.0, 6150, 1.06),
+    FoStock("BALKRISIND", "Balkrishna Industries", "Auto", 2790.0, 300, 0.92),
+    FoStock("MRF", "MRF Limited", "Auto", 126500.0, 5, 0.88),
+    FoStock("APOLLOTYRE", "Apollo Tyres", "Auto", 495.0, 1700, 0.86),
+    FoStock("BOSCHLTD", "Bosch Limited", "Auto", 34200.0, 25, 0.96),
+    FoStock("ESCORTS", "Escorts Kubota", "Auto", 3490.0, 150, 0.84),
+    FoStock("EXIDEIND", "Exide Industries", "Auto", 425.0, 1800, 0.94),
+    FoStock("AMARAJABAT", "Amara Raja Energy", "Auto", 1220.0, 600, 0.82),
+    FoStock("SONACOMS", "Sona BLW Precision", "Auto", 615.0, 1050, 0.85),
+
+    # Pharma & Healthcare (20)
+    FoStock("SUNPHARMA", "Sun Pharmaceutical", "Pharma", 1780.0, 350, 1.62),
+    FoStock("DRREDDY", "Dr. Reddy's Labs", "Pharma", 1295.0, 625, 1.32),
+    FoStock("CIPLA", "Cipla", "Pharma", 1510.0, 650, 1.30),
+    FoStock("DIVISLAB", "Divi's Laboratories", "Pharma", 5880.0, 200, 1.24),
+    FoStock("LUPIN", "Lupin", "Pharma", 2180.0, 425, 1.18),
+    FoStock("AUROPHARMA", "Aurobindo Pharma", "Pharma", 1260.0, 550, 1.08),
+    FoStock("TORNTPHARM", "Torrent Pharma", "Pharma", 3340.0, 250, 0.98),
+    FoStock("ALKEM", "Alkem Laboratories", "Pharma", 5420.0, 100, 0.90),
+    FoStock("BIOCON", "Biocon", "Pharma", 348.0, 2500, 0.94),
+    FoStock("GLENMARK", "Glenmark Pharma", "Pharma", 1580.0, 375, 1.00),
+    FoStock("ZYDUSLIFE", "Zydus Lifesciences", "Pharma", 985.0, 900, 0.96),
+    FoStock("LAURUSLABS", "Laurus Labs", "Pharma", 585.0, 1700, 0.92),
+    FoStock("GRANULES", "Granules India", "Pharma", 595.0, 2000, 0.84),
+    FoStock("APOLLOHOSP", "Apollo Hospitals", "Pharma", 7180.0, 125, 1.28),
+    FoStock("MAXHEALTH", "Max Healthcare", "Pharma", 1095.0, 525, 1.04),
+    FoStock("FORTIS", "Fortis Healthcare", "Pharma", 695.0, 775, 0.88),
+    FoStock("LALPATHLAB", "Dr. Lal PathLabs", "Pharma", 2980.0, 300, 0.82),
+    FoStock("METROPOLIS", "Metropolis Healthcare", "Pharma", 2060.0, 400, 0.74),
+    FoStock("SYNGENE", "Syngene International", "Pharma", 845.0, 1000, 0.80),
+    FoStock("IPCALAB", "IPCA Laboratories", "Pharma", 1620.0, 650, 0.86),
+
+    # Energy, Oil & Gas, Power (22)
+    FoStock("RELIANCE", "Reliance Industries", "Energy", 2980.0, 250, 2.10),
+    FoStock("ONGC", "ONGC", "Energy", 252.0, 1925, 1.42),
+    FoStock("BPCL", "Bharat Petroleum", "Energy", 308.0, 1800, 1.24),
+    FoStock("IOC", "Indian Oil Corp", "Energy", 142.0, 4875, 1.12),
+    FoStock("HINDPETRO", "HPCL", "Energy", 388.0, 2025, 1.16),
+    FoStock("GAIL", "GAIL India", "Energy", 202.0, 4575, 1.14),
+    FoStock("PETRONET", "Petronet LNG", "Energy", 336.0, 3000, 0.90),
+    FoStock("IGL", "Indraprastha Gas", "Energy", 398.0, 1375, 0.88),
+    FoStock("MGL", "Mahanagar Gas", "Energy", 1310.0, 400, 0.84),
+    FoStock("GUJGASLTD", "Gujarat Gas", "Energy", 502.0, 1250, 0.82),
+    FoStock("ATGL", "Adani Total Gas", "Energy", 745.0, 700, 0.92),
+    FoStock("NTPC", "NTPC", "Power", 358.0, 1500, 1.50),
+    FoStock("POWERGRID", "Power Grid Corp", "Power", 318.0, 1800, 1.38),
+    FoStock("TATAPOWER", "Tata Power", "Power", 412.0, 1350, 1.28),
+    FoStock("ADANIPOWER", "Adani Power", "Power", 548.0, 1000, 1.22),
+    FoStock("ADANIGREEN", "Adani Green Energy", "Power", 1085.0, 375, 1.18),
+    FoStock("ADANIENSOL", "Adani Energy Solutions", "Power", 830.0, 625, 1.04),
+    FoStock("JSWENERGY", "JSW Energy", "Power", 648.0, 750, 0.96),
+    FoStock("NHPC", "NHPC", "Power", 84.0, 6400, 0.94),
+    FoStock("SJVN", "SJVN", "Power", 106.0, 4800, 0.82),
+    FoStock("TORNTPOWER", "Torrent Power", "Power", 1560.0, 375, 0.90),
+    FoStock("CESC", "CESC", "Power", 184.0, 3000, 0.78),
+
+    # Metals & Mining (16)
+    FoStock("TATASTEEL", "Tata Steel", "Metals", 148.0, 5500, 1.55),
+    FoStock("JSWSTEEL", "JSW Steel", "Metals", 942.0, 675, 1.40),
+    FoStock("HINDALCO", "Hindalco Industries", "Metals", 645.0, 1400, 1.46),
+    FoStock("VEDL", "Vedanta", "Metals", 458.0, 2300, 1.32),
+    FoStock("JINDALSTEL", "Jindal Steel & Power", "Metals", 948.0, 625, 1.20),
+    FoStock("SAIL", "Steel Authority of India", "Metals", 118.0, 4700, 1.08),
+    FoStock("NMDC", "NMDC", "Metals", 224.0, 4500, 1.04),
+    FoStock("NATIONALUM", "NALCO", "Metals", 218.0, 3750, 1.02),
+    FoStock("HINDZINC", "Hindustan Zinc", "Metals", 478.0, 1225, 0.96),
+    FoStock("COALINDIA", "Coal India", "Metals", 412.0, 2100, 1.36),
+    FoStock("APLAPOLLO", "APL Apollo Tubes", "Metals", 1540.0, 350, 0.92),
+    FoStock("JSL", "Jindal Stainless", "Metals", 698.0, 1000, 0.88),
+    FoStock("RATNAMANI", "Ratnamani Metals", "Metals", 3220.0, 200, 0.76),
+    FoStock("CROMPTON", "Crompton Greaves Consumer", "Durables", 392.0, 1800, 1.06),
+    FoStock("WELCORP", "Welspun Corp", "Metals", 765.0, 800, 0.80),
+    FoStock("HINDCOPPER", "Hindustan Copper", "Metals", 268.0, 2650, 0.94),
+
+    # FMCG & Consumer (20)
+    FoStock("ITC", "ITC Limited", "FMCG", 470.0, 1600, 1.66),
+    FoStock("HINDUNILVR", "Hindustan Unilever", "FMCG", 2420.0, 300, 1.52),
+    FoStock("NESTLEIND", "Nestle India", "FMCG", 2240.0, 200, 1.22),
+    FoStock("BRITANNIA", "Britannia Industries", "FMCG", 4940.0, 200, 1.16),
+    FoStock("TATACONSUM", "Tata Consumer Products", "FMCG", 965.0, 900, 1.12),
+    FoStock("DABUR", "Dabur India", "FMCG", 522.0, 1250, 0.98),
+    FoStock("MARICO", "Marico", "FMCG", 648.0, 1200, 0.96),
+    FoStock("GODREJCP", "Godrej Consumer", "FMCG", 1120.0, 500, 1.04),
+    FoStock("COLPAL", "Colgate-Palmolive", "FMCG", 2820.0, 350, 0.94),
+    FoStock("VBL", "Varun Beverages", "FMCG", 618.0, 875, 1.26),
+    FoStock("UNITDSPR", "United Spirits", "FMCG", 1540.0, 700, 0.96),
+    FoStock("UBL", "United Breweries", "FMCG", 2020.0, 400, 0.86),
+    FoStock("TITAN", "Titan Company", "Consumer", 3450.0, 175, 1.48),
+    FoStock("TRENT", "Trent Limited", "Consumer", 6980.0, 100, 1.44),
+    FoStock("DMART", "Avenue Supermarts", "Consumer", 3740.0, 150, 1.20),
+    FoStock("NYKAA", "FSN E-Commerce", "Consumer", 174.0, 3125, 0.92),
+    FoStock("KALYANKJIL", "Kalyan Jewellers", "Consumer", 735.0, 1175, 1.14),
+    FoStock("PAGEIND", "Page Industries", "Consumer", 46800.0, 15, 0.88),
+    FoStock("BATAINDIA", "Bata India", "Consumer", 1380.0, 375, 0.82),
+    FoStock("ABFRL", "Aditya Birla Fashion", "Consumer", 292.0, 2600, 0.80),
+
+    # Infra, Capital Goods, Defence, Realty (22)
+    FoStock("LT", "Larsen & Toubro", "Infra", 3620.0, 150, 1.72),
+    FoStock("SIEMENS", "Siemens India", "Infra", 6880.0, 150, 1.24),
+    FoStock("ABB", "ABB India", "Infra", 7240.0, 125, 1.18),
+    FoStock("CGPOWER", "CG Power & Industrial", "Infra", 718.0, 850, 1.12),
+    FoStock("BHEL", "BHEL", "Infra", 242.0, 2625, 1.16),
+    FoStock("CUMMINSIND", "Cummins India", "Infra", 3360.0, 300, 1.06),
+    FoStock("THERMAX", "Thermax", "Infra", 4280.0, 125, 0.86),
+    FoStock("BEL", "Bharat Electronics", "Defence", 298.0, 2850, 1.48),
+    FoStock("HAL", "Hindustan Aeronautics", "Defence", 4290.0, 150, 1.52),
+    FoStock("MAZDOCK", "Mazagon Dock Shipbuilders", "Defence", 2320.0, 225, 1.20),
+    FoStock("COCHINSHIP", "Cochin Shipyard", "Defence", 1580.0, 300, 1.08),
+    FoStock("BDL", "Bharat Dynamics", "Defence", 1180.0, 450, 0.96),
+    FoStock("RVNL", "Rail Vikas Nigam", "Infra", 442.0, 1375, 1.14),
+    FoStock("IRCTC", "IRCTC", "Infra", 815.0, 875, 1.02),
+    FoStock("CONCOR", "Container Corp", "Infra", 812.0, 1000, 0.94),
+    FoStock("ADANIPORTS", "Adani Ports & SEZ", "Infra", 1245.0, 400, 1.44),
+    FoStock("GMRAIRPORT", "GMR Airports", "Infra", 78.0, 11250, 0.86),
+    FoStock("DLF", "DLF Limited", "Realty", 835.0, 825, 1.32),
+    FoStock("GODREJPROP", "Godrej Properties", "Realty", 2790.0, 225, 1.18),
+    FoStock("OBEROIRLTY", "Oberoi Realty", "Realty", 2140.0, 350, 1.02),
+    FoStock("PRESTIGE", "Prestige Estates", "Realty", 1680.0, 325, 0.96),
+    FoStock("LODHA", "Macrotech Developers", "Realty", 1360.0, 450, 1.04),
+
+    # Cement, Chemicals, Telecom & Durables (28)
+    FoStock("ULTRACEMCO", "UltraTech Cement", "Cement", 11200.0, 50, 1.44),
+    FoStock("AMBUJACEM", "Ambuja Cements", "Cement", 548.0, 900, 1.12),
+    FoStock("ACC", "ACC Limited", "Cement", 2140.0, 300, 0.94),
+    FoStock("SHREECEM", "Shree Cement", "Cement", 26400.0, 25, 0.98),
+    FoStock("GRASIM", "Grasim Industries", "Cement", 2540.0, 250, 1.24),
+    FoStock("DALBHARAT", "Dalmia Bharat", "Cement", 1810.0, 275, 0.88),
+    FoStock("RAMCOCEM", "Ramco Cements", "Cement", 945.0, 850, 0.80),
+    FoStock("JKCEMENT", "JK Cement", "Cement", 4480.0, 125, 0.84),
+    FoStock("ASIANPAINT", "Asian Paints", "Chemicals", 2450.0, 200, 1.38),
+    FoStock("BERGEPAINT", "Berger Paints", "Chemicals", 495.0, 1320, 0.88),
+    FoStock("PIDILITIND", "Pidilite Industries", "Chemicals", 3040.0, 250, 1.12),
+    FoStock("UPL", "UPL Limited", "Chemicals", 548.0, 1300, 0.96),
+    FoStock("SRF", "SRF Limited", "Chemicals", 2320.0, 375, 1.04),
+    FoStock("PIIND", "PI Industries", "Chemicals", 3920.0, 250, 1.00),
+    FoStock("DEEPAKNTR", "Deepak Nitrite", "Chemicals", 2540.0, 300, 0.92),
+    FoStock("NAVINFLUOR", "Navin Fluorine", "Chemicals", 3420.0, 175, 0.86),
+    FoStock("AARTIIND", "Aarti Industries", "Chemicals", 445.0, 1000, 0.84),
+    FoStock("TATACHEM", "Tata Chemicals", "Chemicals", 1045.0, 550, 0.90),
+    FoStock("ATUL", "Atul Limited", "Chemicals", 7180.0, 100, 0.76),
+    FoStock("CHAMBLFERT", "Chambal Fertilisers", "Chemicals", 512.0, 1900, 0.84),
+    FoStock("COROMANDEL", "Coromandel International", "Chemicals", 1820.0, 350, 0.88),
+    FoStock("GNFC", "Gujarat Narmada Valley", "Chemicals", 585.0, 1300, 0.78),
+    FoStock("BHARTIARTL", "Bharti Airtel", "Telecom", 1650.0, 475, 1.76),
+    FoStock("IDEA", "Vodafone Idea", "Telecom", 8.4, 80000, 0.98),
+    FoStock("INDUSTOWER", "Indus Towers", "Telecom", 365.0, 1700, 1.08),
+    FoStock("TATACOMM", "Tata Communications", "Telecom", 1740.0, 500, 0.92),
+    FoStock("HAVELLS", "Havells India", "Durables", 1710.0, 500, 1.10),
+    FoStock("VOLTAS", "Voltas Limited", "Durables", 1680.0, 375, 1.06),
+]
+
+FO_BY_SYMBOL: dict[str, FoStock] = {s.symbol.upper(): s for s in FO_UNIVERSE}
+
+
+def get_fo_stock(symbol: str) -> FoStock | None:
+    return FO_BY_SYMBOL.get(symbol.strip().upper())
+
+
+def serialize_universe() -> list[dict]:
+    return [
+        {
+            "symbol": s.symbol,
+            "name": s.name,
+            "sector": s.sector,
+            "base_price": s.base_price,
+            "lot_size": s.lot_size,
+            "weight": s.weight,
+        }
+        for s in FO_UNIVERSE
+    ]
